@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Checkout | The Spice Table</title>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    // Protect the page: redirect to login if not authenticated
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = 'login.html';
+    }
+  </script>
+</head>
+
+<body>
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="images/logo.png" class="brand-logo" alt="The Spice Table Logo">
+        <div class="brand-text">
+          <div class="brand-title">The Spice Table</div>
+          <div class="brand-sub">Authentic Indian Cuisine</div>
+        </div>
+      </div>
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="menu.html" class="nav-link">Menu</a>
+        <a href="order.html" class="nav-link active">Order</a>
+        <a href="about.html" class="nav-link">About</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+        <!-- Login/Logout links will be injected dynamically -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="hero" style="background-image:url('frontend/images/GarlicNaan.jpeg');height:45vh;">
+    <div class="hero-overlay">
+      <div class="hero-content">
+        <h1 class="hero-title">Your Order</h1>
+        <p class="hero-sub">Review your cart and place your delicious order!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTAINER -->
+  <div class="container" style="margin-top:40px">
+    <h2 class="section-title" style="text-align:center;">🛒 Your Cart</h2>
+    <div id="cartList" class="grid"></div>
+
+    <div class="checkout-box card">
+      <h3 class="checkout-title">Checkout Details</h3>
+      <div class="checkout-form">
+        <input id="custName" placeholder="Full name" class="input-field"/>
+        <input id="phone" placeholder="Phone" class="input-field"/>
+        <input id="email" placeholder="Email" class="input-field"/>
+        <textarea id="address" placeholder="Delivery address" class="input-field"></textarea>
+
+        <div class="totals">
+          <div><strong>Subtotal:</strong> $<span id="subtotal">0.00</span></div>
+          <div><strong>Tax (10%):</strong> $<span id="tax">0.00</span></div>
+          <div><strong>Total:</strong> $<span id="total">0.00</span></div>
+        </div>
+
+        <button id="placeOrder" class="btn primary-btn">Place Order</button>
+        <p id="orderStatus" class="small status-text"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">🍛 The Spice Table</div>
+      <div class="footer-info">© 2025 The Spice Table — Crafted with love & spice</div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT -->
+  <script>
+    // --- Header Login/Logout logic ---
+    const mainNav = document.getElementById('mainNav');
+    const userToken = localStorage.getItem('token');
+    if(userToken){
+      const logoutLink = document.createElement('a');
+      logoutLink.href = '#';
+      logoutLink.textContent = 'Logout';
+      logoutLink.className = 'nav-link';
+      logoutLink.addEventListener('click', ()=>{
+        localStorage.removeItem('token');
+        localStorage.removeItem('username');
+        window.location.href = 'login.html';
+      });
+      mainNav.appendChild(logoutLink);
+    } else {
+      const loginLink = document.createElement('a');
+      loginLink.href = 'login.html';
+      loginLink.textContent = 'Login';
+      loginLink.className = 'nav-link';
+      mainNav.appendChild(loginLink);
+    }
+
+    // --- Cart logic ---
+    function renderCart() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const list = document.getElementById('cartList');
+      list.innerHTML = '';
+      if (!cart.length) {
+        list.innerHTML = '<p class="empty-text">Your cart is empty.</p>';
+      } else {
+        cart.forEach(it=>{
+          const d = document.createElement('div'); 
+          d.className='card cart-item';
+          d.innerHTML = `
+            <h3>${it.name}</h3>
+            <p class="price-text">Price: $${it.price.toFixed(2)}</p>
+            <div class="cart-controls">
+              <button class="btn small" onclick="changeQty('${it.id}', -1)">−</button>
+              <span>Qty: <strong id="q-${it.id}">${it.qty}</strong></span>
+              <button class="btn small" onclick="changeQty('${it.id}', 1)">+</button>
+              <button class="btn secondary small" onclick="removeItem('${it.id}')">Remove</button>
+            </div>`;
+          list.appendChild(d);
+        });
+      }
+      updateTotals();
+    }
+
+    function changeQty(id, delta) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const item = cart.find(i=>i.id===id);
+      if (!item) return;
+      item.qty = Math.max(0, item.qty + delta);
+      if (item.qty === 0) {
+        const idx = cart.findIndex(i=>i.id===id);
+        cart.splice(idx,1);
+      }
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function removeItem(id) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const newCart = cart.filter(i=>i.id!==id);
+      localStorage.setItem('cart', JSON.stringify(newCart));
+      renderCart();
+    }
+
+    function updateTotals() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const subtotal = cart.reduce((s,i)=>s + i.price * i.qty, 0);
+      const tax = +(subtotal * 0.10).toFixed(2);
+      const total = +(subtotal + tax).toFixed(2);
+      document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+      document.getElementById('tax').textContent = tax.toFixed(2);
+      document.getElementById('total').textContent = total.toFixed(2);
+    }
+
+    document.getElementById('placeOrder').addEventListener('click', async ()=>{
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      if (!cart.length) return alert('Cart empty');
+
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const address = document.getElementById('address').value.trim();
+      if (!name||!phone||!email||!address) return alert('Fill all fields');
+
+      const subtotal = parseFloat(document.getElementById('subtotal').textContent);
+      const tax = parseFloat(document.getElementById('tax').textContent);
+      const total = parseFloat(document.getElementById('total').textContent);
+
+      const items = cart.map(i=>({ menuItemId: i.id, name: i.name, qty: i.qty, price: i.price }));
+
+      try {
+        const res = await fetch('http://localhost:5000/api/orders', {
+          method:'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}` // send token to backend
+          },
+          body: JSON.stringify({
+            customer_name: name,
+            phone,
+            email,
+            address,
+            items,
+            subtotal,
+            tax,
+            total
+          })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          document.getElementById('orderStatus').textContent = '✅ Order placed successfully! ID: ' + (json.orderId || json._id || '');
+          localStorage.removeItem('cart');
+          renderCart();
+        } else {
+          const err = await res.json();
+          document.getElementById('orderStatus').textContent = '❌ Failed: ' + (err.message || 'server error');
+        }
+      } catch (e) {
+        document.getElementById('orderStatus').textContent = '⚠️ Server unreachable';
+      }
+    });
+
+    renderCart();
+  </script>
+</body>
+</html>
